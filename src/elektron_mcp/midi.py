@@ -46,6 +46,9 @@ class MidiConnection:
     logger: logging.Logger
     output_port: mido.ports.BaseOutput | None = None
     input_port: mido.ports.BaseInput | None = None
+    # Open missing ports when a tool needs them. Off for in-process servers given ports
+    # directly (tests, the harness dry run), so they never reach for real hardware.
+    autoconnect: bool = False
     # mcp 2.x runs sync tools on worker threads, so two tools can send at once. The
     # lock keeps a 4-message NRPN from interleaving with anything else. Reentrant
     # because nrpn() holds it while calling send().
@@ -54,44 +57,57 @@ class MidiConnection:
     # ---------------------------------------------------------------- lifecycle
 
     def connect(self) -> None:
-        """Open the first in/out ports whose names contain `port_name`.
+        """Open the first in/out ports whose names contain `port_name`, if not already open.
 
-        Never raises: a missing device logs a warning and leaves the ports None so
-        the server still starts and tools can report a useful error.
+        Never raises: a missing device logs a warning and leaves the port None so tools
+        can report a useful error. Servers call this on demand rather than at startup,
+        because RtMidi aborts the whole process when the OS MIDI service is unavailable.
         """
-        try:
-            for name in mido.get_output_names():  # ty: ignore[missing-attribute]
-                if self.port_name in name:
-                    self.output_port = mido.open_output(name)  # ty: ignore[missing-attribute]
-                    self.logger.info(f"Connected to MIDI output: {name}")
-                    break
-            else:
-                self.logger.warning(f"Could not find MIDI output port for {self.port_name}")
+        with self._lock:
+            try:
+                if self.output_port is None:
+                    for name in mido.get_output_names():  # ty: ignore[missing-attribute]
+                        if self.port_name in name:
+                            self.output_port = mido.open_output(name)  # ty: ignore[missing-attribute]
+                            self.logger.info(f"Connected to MIDI output: {name}")
+                            break
+                    else:
+                        self.logger.warning(f"Could not find MIDI output port for {self.port_name}")
 
-            for name in mido.get_input_names():  # ty: ignore[missing-attribute]
-                if self.port_name in name:
-                    self.input_port = mido.open_input(name)  # ty: ignore[missing-attribute]
-                    self.logger.info(f"Connected to MIDI input: {name}")
-                    break
-            else:
-                self.logger.warning(f"Could not find MIDI input port for {self.port_name}")
+                if self.input_port is None:
+                    for name in mido.get_input_names():  # ty: ignore[missing-attribute]
+                        if self.port_name in name:
+                            self.input_port = mido.open_input(name)  # ty: ignore[missing-attribute]
+                            self.logger.info(f"Connected to MIDI input: {name}")
+                            break
+                    else:
+                        self.logger.warning(f"Could not find MIDI input port for {self.port_name}")
 
-        except Exception as exc:
-            self.logger.error(f"Error connecting to MIDI: {exc}")
+            except Exception as exc:
+                self.logger.error(f"Error connecting to MIDI: {exc}")
+
+    def refresh(self) -> None:
+        """Try to open any missing port, if this connection opens its own."""
+        if self.autoconnect and (self.output_port is None or self.input_port is None):
+            self.connect()
 
     def require_output(self) -> mido.ports.BaseOutput:
         if self.output_port is None:
+            self.refresh()
+        if self.output_port is None:
             raise NotConnectedError(
                 f"Not connected to {self.display_name} MIDI output. "
-                f"Check the device is powered on and USB/MIDI connected, then restart the server."
+                f"Check the device is powered on and USB/MIDI connected, then try again."
             )
         return self.output_port
 
     def require_input(self) -> mido.ports.BaseInput:
         if self.input_port is None:
+            self.refresh()
+        if self.input_port is None:
             raise NotConnectedError(
                 f"Not connected to {self.display_name} MIDI input. "
-                f"Check the device is powered on and USB/MIDI connected, then restart the server."
+                f"Check the device is powered on and USB/MIDI connected, then try again."
             )
         return self.input_port
 

@@ -338,7 +338,7 @@ Default channel 10. Sends to whichever track is currently active. Useful for "pl
 
 ## References
 
-- [Digitone User Manual (PDF)](https://www.elektron.se/wp-content/uploads/2024/09/Digitone_User_Manual_ENG_OS1.41_231108.pdf)
+- [Digitone User Manual (PDF)](https://www.elektron.se/media/2024/09/Digitone_User_Manual_ENG_OS1.41_231108.pdf)
 - [Digitone MIDI CC/NRPN Reference](https://midi.guide/d/elektron/digitone/)
 - [Digitone FM Synthesis Guide (community)](https://docs.google.com/document/u/0/d/1dLrLAFyj1qOBhgkgtjH0oDM67nwY9DkMXg1a5tIjvx4/mobilebasic)
 - [FM Synthesis with Digitone - Perfect Circuit](https://www.perfectcircuit.com/signal/fm-synthesis-elektron-digitone)

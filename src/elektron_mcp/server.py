@@ -1381,6 +1381,7 @@ def _register_resources(device: DeviceServer) -> None:
     @device.mcp.resource(f"midi://{spec.slug}/status")
     def device_status() -> str:
         """Connection status for this device."""
+        connection.refresh()
         lines = [
             f"Device: {spec.display_name}",
             f"Port name: {spec.port_name}",

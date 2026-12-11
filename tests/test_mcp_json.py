@@ -1,6 +1,6 @@
 """Launch every server in `.mcp.json` exactly as configured and drive it over stdio.
 
-No MIDI device is needed: a missing port only logs a warning at startup.
+No MIDI device is needed: the servers open MIDI only when a tool sends or listens.
 """
 
 import json
@@ -20,6 +20,21 @@ def expand(value: str) -> str:
     return value.replace("${CLAUDE_PROJECT_DIR:-.}", str(ROOT))
 
 
+def env_without_midi(tmp_path: Path) -> dict[str, str]:
+    """A server environment where any MIDI use kills the process.
+
+    RtMidi aborts the process when CoreMIDI can't create a client, which happens on a
+    busy Mac. Starting and listing must never get that far.
+    """
+    (tmp_path / "midi_backend_that_aborts.py").write_text("import os\n\nos._exit(134)\n")
+    return {
+        "PATH": os.environ["PATH"],
+        "HOME": os.environ.get("HOME", str(tmp_path)),
+        "PYTHONPATH": str(tmp_path),
+        "MIDO_BACKEND": "midi_backend_that_aborts",
+    }
+
+
 @pytest.mark.parametrize(("mode", "era"), [("legacy", "2025-11-25"), ("auto", "2026-07-28")])
 @pytest.mark.parametrize("name", sorted(SERVERS))
 async def test_mcp_json_server_starts_and_lists(name, mode, era, tmp_path):
@@ -27,7 +42,7 @@ async def test_mcp_json_server_starts_and_lists(name, mode, era, tmp_path):
     params = StdioServerParameters(
         command=expand(entry["command"]),
         args=[expand(arg) for arg in entry.get("args", [])],
-        env={"PATH": os.environ["PATH"], "HOME": os.environ.get("HOME", str(tmp_path))},
+        env=env_without_midi(tmp_path),
         cwd=tmp_path,
     )
     async with Client(params, mode=mode) as client:
@@ -58,7 +73,7 @@ async def test_registry_entry_starts_its_device(path, tmp_path):
     params = StdioServerParameters(
         command="uv",
         args=["--directory", str(ROOT), "run", "--quiet", package["identifier"], *args],
-        env={"PATH": os.environ["PATH"], "HOME": os.environ.get("HOME", str(tmp_path))},
+        env=env_without_midi(tmp_path),
         cwd=tmp_path,
     )
     async with Client(params) as client:

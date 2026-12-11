@@ -240,5 +240,5 @@ SPEC = DeviceSpec(
 def main() -> None:
     """Console entry point for `digitone-mcp`."""
     device = build_server(SPEC)
-    device.connection.connect()
+    device.connection.autoconnect = True
     device.mcp.run()
