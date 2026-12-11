@@ -264,9 +264,10 @@ This repo covers the machines the author owns. For everything else:
 
 - **Digitakt II** — [`feamster/digitakt-midi-mcp`](https://github.com/feamster/digitakt-midi-mcp),
   the project this one grew out of. Its parameter map is built for the II.
-- **Digitakt II / Digitone II** — [`roomi-fields/osc-bridge`](https://github.com/roomi-fields/osc-bridge)
-  ships an MCP server with `digitakt_ii.json` (262 params) and `digitone_ii.json` (322),
-  alongside Syntakt, Octatrack, Analog Four/Rytm and Tonverk.
+- **Digitakt II / Digitone II** — [`@roomi-fields/osc-bridge`](https://www.npmjs.com/package/@roomi-fields/osc-bridge)
+  on npm (its GitHub repo is no longer public) ships an MCP server with `digitakt_ii.json`
+  (262 params) and `digitone_ii.json` (322), alongside Syntakt, Octatrack, Analog Four/Rytm
+  and Tonverk.
 - **Digitone II specifically** — [`zerubeus/elektron-mcp`](https://pypi.org/project/elektron-mcp/)
   on PyPI (`uvx elektron-mcp`) carries display-value↔MIDI scaling tables for the FM Tone,
   Wavetone and Swarmer engines. Its GitHub source has been deleted; the PyPI package and
@@ -312,7 +313,7 @@ Everything else that changed:
 | MCP API | low-level `mcp.server.Server` | `MCPServer` (mcp 2.x): resources, tool annotations, progress |
 | Install | `requirements.txt` | `uv` + hatchling, console scripts, wheel |
 | Python | 3.10+ | 3.11–3.14, `py.typed`, checked with `ty` |
-| Tests | hardware scripts only | 153 tests with no hardware, plus a live LLM harness |
+| Tests | hardware scripts only | 159 tests with no hardware, plus a live LLM harness |
 | CI | — | GitHub Actions: format, lint, types, tests, build |
 | License | none | MIT |
 
@@ -438,7 +439,7 @@ commands, and Claude Code picks it up automatically.
 
 ```bash
 uv sync --group harness    # ty also checks harness/, so it needs these imports
-uv run pytest              # 153 tests, no hardware needed
+uv run pytest              # 159 tests, no hardware needed
 uv run ruff check .
 uv run ruff format .
 uv run ty check
@@ -475,9 +476,9 @@ Built on:
 
 Device and protocol documentation:
 
-- [Digitakt User Manual (OS 1.51)](https://www.elektron.se/wp-content/uploads/2024/09/Digitakt_User_Manual_ENG_OS1.51_231108.pdf)
+- [Digitakt User Manual](https://www.elektron.se/support-downloads/digitakt) (OS 1.51 edition)
   — the CC/NRPN appendix is the source for `digitakt_cc.py`
-- [Digitone User Manual](https://www.elektron.se/support) — FM operator layout, algorithm
+- [Digitone User Manual](https://www.elektron.se/support-downloads/digitone) — FM operator layout, algorithm
   routing, and the CC/NRPN appendix behind `digitone_cc.py`
 - [midi.guide Elektron reference](https://midi.guide/d/elektron/) — cross-checking CC numbers
 - [Elektronauts](https://www.elektronauts.com/) — community threads on NRPN behaviour and
@@ -489,7 +490,7 @@ Prior art and inspiration:
   Digitakt MCP this project started from; see [Origins](#origins)
 - [`pencilresearch/midi`](https://github.com/pencilresearch/midi) (CC-BY-SA-4.0) — CC/NRPN
   database covering the Elektron line, useful for cross-checking parameter maps
-- [`roomi-fields/osc-bridge`](https://github.com/roomi-fields/osc-bridge) (GPL-3.0) —
+- [`roomi-fields/osc-bridge`](https://www.npmjs.com/package/@roomi-fields/osc-bridge) (AGPL-3.0-or-later) —
   declarative one-file-per-device model, and a reason this repo treats devices as data
 - [`TheAndrewStaker/mcp-midi-control`](https://github.com/TheAndrewStaker/mcp-midi-control)
   (Apache-2.0) — the "descriptors, not new tools" idea for keeping token cost flat

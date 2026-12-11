@@ -50,7 +50,9 @@ def server_params(device: str) -> StdioServerParameters:
     """Launch the server exactly as Claude Code would, from .mcp.json."""
     entry = json.loads((REPO / ".mcp.json").read_text())["mcpServers"][device]
     env = entry.get("env")
-    return StdioServerParameters(command=entry["command"], args=entry.get("args", []), env=env, cwd=REPO)
+    # Claude Code expands this variable itself; a plain subprocess would get it literally.
+    args = [arg.replace("${CLAUDE_PROJECT_DIR:-.}", str(REPO)) for arg in entry.get("args", [])]
+    return StdioServerParameters(command=entry["command"], args=args, env=env, cwd=REPO)
 
 
 @dataclass

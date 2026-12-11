@@ -169,16 +169,19 @@ class TestClock:
         connection = MidiConnection(port_name="x", display_name="x", logger=logging.getLogger("test"))
         connection.output_port = port
         reported: list[int] = []
+        progress_delay = 0.3
 
         async def slow_progress(bar, total):
-            await asyncio.sleep(0.3)
+            await asyncio.sleep(progress_delay)
             reported.append(bar)
 
         await clock.play(connection, [], bars=2, bpm=600, progress=slow_progress)
 
         ticks = [at for message, at in zip(port.messages, port.sent_at, strict=True) if message.type == "clock"]
         assert len(ticks) == 192
-        assert max(b - a for a, b in itertools.pairwise(ticks)) < clock.clock_interval(600) + 0.05
+        # A stalled beat waits out the whole progress call. Allow scheduler jitter on a busy
+        # machine, but stay well short of that.
+        assert max(b - a for a, b in itertools.pairwise(ticks)) < progress_delay / 2
         assert reported[-1] == 2
 
     async def test_cancelling_playback_stops_the_sequencer(self):
@@ -533,6 +536,25 @@ class TestConnection:
 
         with pytest.raises(ToolError, match="Not connected"):
             await any_device.call("send_cc", cc_number=74, value=100)
+
+    async def test_ports_open_when_a_tool_first_needs_them(self, any_device, monkeypatch):
+        """Opening MIDI at startup let a failing OS MIDI service abort the server before it listed tools."""
+        connection = any_device.device.connection
+        connection.output_port = connection.input_port = None
+        connection.autoconnect = True
+        name = f"{connection.port_name} Port 1"
+        opened = RecordingPort(name)
+        monkeypatch.setattr(mido, "get_output_names", lambda: [name], raising=False)
+        monkeypatch.setattr(mido, "get_input_names", lambda: [name], raising=False)
+        monkeypatch.setattr(mido, "open_output", lambda _: opened, raising=False)
+        monkeypatch.setattr(mido, "open_input", lambda _: opened, raising=False)
+
+        await any_device.tools()
+        await any_device.call("list_parameters")
+        assert connection.output_port is None
+
+        await any_device.call("send_cc", cc_number=74, value=100)
+        assert opened.controls() == [(74, 100)]
 
 
 class TestSchema:
