@@ -430,9 +430,6 @@ Prompts to try: "Suggest a new kit from my samples, but don't change anything ye
 the Jungle Beat break on track 3", "Upload path/to/cipher/exports/demo to /cipher and put
 the drum loop on track 3".
 
-`.claude/skills/elektron-bridge/SKILL.md` covers the rest with raw `elektroid-cli`
-commands, and Claude Code picks it up automatically.
-
 ---
 
 ## Development
