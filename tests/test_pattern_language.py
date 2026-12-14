@@ -35,6 +35,19 @@ def test_track_targets_follow_each_device_trigger_scheme():
     assert (digitone.channel, digitone.note) == (2, 60)
 
 
+def test_last_track_routes_to_the_correct_device_voice():
+    drum = parse_pattern("t8: x...", DIGITAKT).tracks[0].target
+    synth = parse_pattern("t4: x...", DIGITONE).tracks[0].target
+    assert (drum.channel, drum.note) == (1, 7)
+    assert (synth.channel, synth.note) == (4, 60)
+
+
+@pytest.mark.parametrize(("device", "track"), [(DIGITAKT, 0), (DIGITAKT, 9), (DIGITONE, 5)])
+def test_out_of_range_tracks_do_not_wrap(device, track):
+    with pytest.raises(NotationError):
+        parse_pattern(f"t{track}: x...", device)
+
+
 def test_digitone_pitched_tracks_cycle_notes_and_chords():
     pattern = parse_pattern("bass: x.x.x.\nbass notes: C2 G1+D2", DIGITONE)
     note_ons = [event for event in compile_pattern(pattern) if event.kind == NOTE_ON]
